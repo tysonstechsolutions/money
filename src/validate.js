@@ -1,6 +1,6 @@
 // Cleans anything typed into the app before it is saved.
 import { UserError } from './pipeline.js';
-import { PLATFORMS } from './uploadpost.js';
+import { PLATFORMS } from './store.js';
 import { videoIdFrom } from './youtube.js';
 
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
@@ -9,6 +9,10 @@ const int = (v, min, max, name) => {
   const n = Number(v);
   if (!Number.isInteger(n) || n < min || n > max) throw new UserError(`${name} must be a whole number from ${min} to ${max}.`);
   return n;
+};
+const oneOf = (v, options) => {
+  if (!options.includes(v)) throw new UserError('Pick one of the choices in the list.');
+  return v;
 };
 const time = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
@@ -31,8 +35,10 @@ export function cleanSettings(input, current) {
   }
   if ('clipsPerDay' in input) s.clipsPerDay = int(input.clipsPerDay, 1, 12, 'Clips per day');
   if ('minClipScore' in input) s.minClipScore = int(input.minClipScore, 0, 100, 'Minimum score');
-  if ('creditsPerDay' in input) s.creditsPerDay = int(input.creditsPerDay, 1, 20, 'Credits per day');
-  if ('creditsPerMonth' in input) s.creditsPerMonth = int(input.creditsPerMonth, 1, 5000, 'Credits per month');
+  if ('maxSeconds' in input) s.maxSeconds = int(input.maxSeconds, 20, 90, 'Longest clip');
+  if ('maxVideoMinutes' in input) s.maxVideoMinutes = int(input.maxVideoMinutes, 5, 240, 'Longest video');
+  if ('speechModel' in input) s.speechModel = oneOf(input.speechModel, ['base', 'small', 'medium']);
+  if ('claudeModel' in input) s.claudeModel = oneOf(input.claudeModel, ['haiku', 'sonnet', 'opus']);
   if ('hookTitle' in input) s.hookTitle = Boolean(input.hookTitle);
   if ('autoPrepare' in input) s.autoPrepare = Boolean(input.autoPrepare);
   if ('autoPrepareAt' in input) {
@@ -47,7 +53,7 @@ export function cleanCampaign(input) {
   if (!str(input.name)) throw new UserError('Give the campaign a name.');
   if (!(rate > 0 && rate <= 100)) throw new UserError('Pay per 1,000 views should be a number like 1.50.');
   const sources = list(input.sources, 30, 300);
-  if (!sources.length || !sources.every(videoIdFrom)) throw new UserError('Paste at least one full YouTube link, one per line.');
+  if (!sources.every(videoIdFrom)) throw new UserError('Only full YouTube links work here, one per line. For other files, leave this empty and use “Use my own video”.');
   const platforms = list(input.platforms, 20, 20).filter((p) => PLATFORMS[p]);
   if (!platforms.length) throw new UserError('Tick at least one place the campaign allows.');
   const ends = str(input.ends, 10);

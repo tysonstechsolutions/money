@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { countCompetitors, estimateCampaign, rank, scoreVideo } from '../src/score.js';
 import { nextSlots, zonedToUtc } from '../src/schedule.js';
-import { buildFields, buildText } from '../src/uploadpost.js';
+import { fullCaption, makeTail, trim } from '../src/text.js';
+import { tagsFrom } from '../src/google.js';
+import { tidyClips } from '../src/claude.js';
 import { parseDuration, videoIdFrom } from '../src/youtube.js';
-import { planWindows } from '../src/ssemble.js';
 import { cleanCampaign, cleanSettings } from '../src/validate.js';
 import { DEFAULT_SETTINGS } from '../src/store.js';
 
@@ -51,25 +52,24 @@ test('slots skip the past and times already taken, and roll to the next day', ()
 });
 
 test('shortening a caption never drops the credit or campaign text', () => {
-  const clip = { title: 'T'.repeat(90), caption: 'word '.repeat(300), required: '@brand #ad', credit: 'Clip by Sam (CC BY). https://youtu.be/x' };
-  for (const p of ['x', 'bluesky', 'threads', 'tiktok']) {
-    const text = buildText(clip, p);
-    assert.ok(text.endsWith('@brand #ad\nClip by Sam (CC BY). https://youtu.be/x'), p);
-    assert.ok(text.length <= { x: 280, bluesky: 300, threads: 500, tiktok: 2200 }[p], p);
-  }
+  const tail = makeTail({ required: '@brand', disclose: true, credit: 'Clip by Sam (CC BY). https://youtu.be/x' });
+  assert.equal(tail, '@brand #ad\nClip by Sam (CC BY). https://youtu.be/x');
+  const out = fullCaption({ title: 'T'.repeat(90), caption: 'word '.repeat(900), tail });
+  assert.ok(out.endsWith(tail));
+  assert.ok(out.length <= 2200);
+  assert.equal(makeTail({ required: 'Go #Sponsored', disclose: true }), 'Go #Sponsored', 'no second label');
+  assert.equal(trim('one two three', 9), 'one two…');
+  assert.deepEqual(tagsFrom('a #money #tips #money'), ['money', 'tips']);
 });
 
-test('upload fields: tags, disclosure and schedule', () => {
-  const f = buildFields({
-    clip: { id: 'c1', title: 'Hi', caption: 'Look #money #tips #money' }, platforms: ['youtube', 'tiktok'],
-    profile: 'money', at: '2026-12-22T13:00:00.000Z', paid: true,
-  });
-  const all = (k) => f.filter(([n]) => n === k).map(([, v]) => v);
-  assert.deepEqual(all('platform[]'), ['youtube', 'tiktok']);
-  assert.deepEqual(all('tags[]'), ['money', 'tips']);
-  assert.deepEqual(all('paid_partnership'), ['true']);
-  assert.deepEqual(all('scheduled_date'), ['2026-12-22T13:00:00.000Z']);
-  assert.deepEqual(all('facebook_media_type'), []);
+test('Claude’s picks are checked: lengths, overlaps and nonsense', () => {
+  const lines = Array.from({ length: 20 }, (_, i) => ({ start: i * 10, end: i * 10 + 9, text: 'x' }));
+  const c = (first, last, score) => ({ first, last, score, title: ' T ', hook: 'h', caption: 'c', hashtags: ['#a b', 'c!', '#'], reason: 'r' });
+  const got = tidyClips([c(0, 19, 90), c(3, 5, 80), c(10, 12, 999), c(99, 100, 70), c(8, 7, 60), c(16, 16, 50)], lines, { clipsPerDay: 6, maxSeconds: 60 });
+  assert.deepEqual(got.map((g) => g.start), [99.85, 0]);
+  assert.ok(got.every((g) => g.end - g.start <= 60 && g.score <= 100));
+  assert.equal(got[0].caption, 'c\n\n#ab #c');
+  assert.equal(tidyClips([c(0, 2, 9), c(4, 6, 8), c(8, 10, 7)], lines, { clipsPerDay: 2, maxSeconds: 60 }).length, 2);
 });
 
 test('links and durations', () => {
@@ -80,14 +80,10 @@ test('links and durations', () => {
   assert.equal(parseDuration('PT1H2M3S'), 3723);
 });
 
-test('clip windows stay inside 1 to 20 minutes', () => {
-  assert.deepEqual(planWindows(4000, 2), [{ start: 0, end: 1200 }, { start: 1200, end: 2400 }]);
-  assert.deepEqual(planWindows(1230, 5), [{ start: 0, end: 1200 }]);
-});
-
 test('bad input is refused', () => {
   assert.throws(() => cleanSettings({ slots: ['8am'] }, DEFAULT_SETTINGS));
   assert.throws(() => cleanSettings({ timezone: 'Mars/Base' }, DEFAULT_SETTINGS));
   assert.throws(() => cleanSettings({ clipsPerDay: 500 }, DEFAULT_SETTINGS));
+  assert.throws(() => cleanSettings({ claudeModel: '--evil' }, DEFAULT_SETTINGS));
   assert.throws(() => cleanCampaign({ name: 'x', rate: 1, sources: ['nope'], platforms: ['tiktok'] }));
 });

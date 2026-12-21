@@ -28,7 +28,8 @@ a { color: var(--go); }
 .hero { padding: 28px 24px; }
 .notice { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
 button, .button { font: inherit; min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
-button:hover { border-color: var(--soft); }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
+button:hover, a.button:hover { border-color: var(--soft); }
 button:disabled { opacity: .55; cursor: default; }
 button.go { background: var(--go); border-color: var(--go); color: var(--go-ink); font-weight: 650; }
 button.big { font-size: 20px; min-height: 60px; padding: 12px 28px; }
@@ -64,3 +65,7 @@ details[open] > summary::before { content: "–"; }
 #toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); border-radius: 8px; padding: 12px 18px; z-index: 3; }
 #toast:empty { display: none; }
 @media (max-width: 480px) { nav { padding: 0 4px; } nav button { padding-inline: 10px; } h1 { font-size: 26px; } button.big { width: 100%; } }
+h2.flush { margin-top: 0; }
+ol { padding-left: 24px; margin: 12px 0; }
+li { margin: 8px 0; }
+code { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 14px; overflow-wrap: anywhere; min-width: 0; }

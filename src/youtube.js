@@ -1,4 +1,4 @@
-// Finds videos with the official YouTube Data API. It never downloads anything.
+// Finds videos with the official YouTube Data API.
 // Free daily limit: 100 searches, plus 10,000 units for everything else.
 import { requestJson } from './http.js';
 import { countCompetitors, keywords, scoreVideo } from './score.js';
@@ -28,13 +28,13 @@ export function videoIdFrom(link) {
 const daysAgo = (n) => new Date(Date.now() - n * 86400e3).toISOString();
 
 export class YouTube {
-  constructor(key) {
-    this.key = key;
+  constructor(getToken) {
+    this.getToken = getToken;
   }
 
-  get(path, params) {
+  async get(path, params) {
     const q = new URLSearchParams(params);
-    return requestJson('YouTube', `${BASE}/${path}?${q}`, { headers: { 'X-Goog-Api-Key': this.key } });
+    return requestJson('YouTube', `${BASE}/${path}?${q}`, { headers: { Authorization: `Bearer ${await this.getToken()}` } });
   }
 
   async search(params) {
@@ -129,7 +129,7 @@ export class YouTube {
 
     const ids = [...origin.keys()].filter((id) => !used[id] && !skipped[id]);
     let videos = (await this.details(ids))
-      .filter((v) => !v.live && !v.ageRestricted && v.seconds >= 60 && v.seconds <= 18_000)
+      .filter((v) => !v.live && !v.ageRestricted && v.seconds >= 120 && v.seconds <= settings.maxVideoMinutes * 60)
       .map((v) => {
         const o = origin.get(v.id);
         const rights = o.campaignId ? 'campaign' : o.approved ? 'permission' : v.creativeCommons ? 'cc' : 'none';

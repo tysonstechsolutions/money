@@ -1,5 +1,7 @@
 node_modules/
 data/
+.venv/
+__pycache__/
 data-demo/
 *.log
 .DS_Store

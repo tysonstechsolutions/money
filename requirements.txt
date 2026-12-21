@@ -1,0 +1,4 @@
+yt-dlp[default]>=2026.12.12
+faster-whisper>=1.2.1,<2
+opencv-python-headless>=5.1,<6
+imageio-ffmpeg>=0.8,<1

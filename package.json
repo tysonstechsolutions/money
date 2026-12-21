@@ -1,12 +1,12 @@
 {
   "name": "money",
-  "version": "1.0.0",
-  "description": "Finds videos worth clipping, makes the shorts, and schedules them everywhere with one button.",
+  "version": "2.0.0",
+  "description": "Finds videos worth clipping, makes the shorts on your computer with help from Claude, and posts them.",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "start": "node server.js",
+    "start": "node setup.js && node server.js",
     "demo": "node server.js --demo",
     "test": "node --test test/*.test.js"
   }

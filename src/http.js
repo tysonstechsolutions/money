@@ -25,7 +25,7 @@ export async function requestJson(service, url, options = {}, timeoutMs = 60_000
   if (!res.ok || body === null) {
     const e = body?.error;
     const message =
-      (typeof e === 'string' ? e : e?.message) || body?.message || `returned an unexpected answer (${res.status})`;
+      (typeof e === 'string' ? body.error_description || e : e?.message) || body?.message || `returned an unexpected answer (${res.status})`;
     throw new ApiError(`${service}: ${message}`, {
       status: res.status,
       code: body?.error_code || e?.code || e?.errors?.[0]?.reason || '',
